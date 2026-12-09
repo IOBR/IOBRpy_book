@@ -1,8 +1,14 @@
-# Standalone analyses
+# Standalone and modular analyses
+
+BayesPrism, clustering, and HLA typing run separately from `runall`. This chapter also includes modular commands for running TRUST4, FASTQ-to-TPM processing, or TPM-to-TME profiling step by step when you start from existing files or only need part of the workflow.
 
 ## BayesPrism
 
-BayesPrism performs immune deconvolution of a TPM matrix using a single-cell reference.
+BayesPrism uses a Bayesian model with a single-cell RNA-seq reference to estimate cell-type proportions (`theta.csv`), posterior uncertainty (`theta_cv.csv`), and deconvolved tumour-cell expression (`Z_tumor.csv`) from bulk RNA-seq. Always supply an untransformed `genes x samples` TPM matrix as `-i`.
+
+### Default bundled human reference
+
+By default, BayesPrism uses IOBRpy's bundled human single-cell reference, so you can run it alongside the default six-method panel without preparing single-cell data:
 
 ```bash
 iobrpy bayesprism \
@@ -10,6 +16,28 @@ iobrpy bayesprism \
   -o "$IOBRPY_DEMO/bayesprism" \
   --threads 8
 ```
+
+### Custom single-cell reference (optional)
+
+Supplying a custom reference is optional and is useful when you have a well-annotated scRNA-seq dataset from the same cancer or tissue type:
+
+```bash
+iobrpy bayesprism \
+  -i "$IOBRPY_DEMO/results_star/03-tpm/count2tpm.csv" \
+  -o "$IOBRPY_DEMO/bayesprism_custom" \
+  --sc_dat /path/to/sc_dat.csv \
+  --cell_type_labels /path/to/cell_type_labels.csv \
+  --cell_state_labels /path/to/cell_state_labels.csv \
+  --key Malignant_cells \
+  --threads 8
+```
+
+Input format for a custom reference:
+
+- `--sc_dat`: single-cell raw count matrix arranged as `cells x genes` (first column = cell IDs, first row = human gene symbols).
+- `--cell_type_labels`: single-column file with **no header**, one cell-type label per line, in the exact same cell order as `--sc_dat`.
+- `--cell_state_labels`: single-column file with **no header**, one cell-state label per line, in the exact same cell order as `--sc_dat`.
+- `--key`: label in `--cell_type_labels` that designates malignant/tumour cells (required whenever `--sc_dat` is provided; defaults to `Malignant_cells` for the bundled reference).
 
 The output directory contains:
 
@@ -20,9 +48,11 @@ $IOBRPY_DEMO/bayesprism/
 └── Z_tumor.csv
 ```
 
-## TME clustering
+## TME clustering (`tme_cluster`)
 
-TME clustering groups samples according to their tumor microenvironment profiles.
+> **Cohort size:** The 10-sample worked example is too small for reliable biological clustering and only shows command usage and output format. For unsupervised clustering in biological studies, we recommend cohorts of `>60` samples.
+
+`tme_cluster` runs Hartigan-Wong k-means clustering on user-selected feature columns, applies z-score scaling by default (`--scale`; disable with `--no-scale`), and selects the optimal `k` within `--min_nc`..`--max_nc` using the Krzanowski-Lai (KL) index:
 
 ```bash
 iobrpy tme_cluster \
@@ -36,15 +66,17 @@ iobrpy tme_cluster \
   --scale
 ```
 
-## NMF clustering
+Here `--features 1:22` selects the 22 CIBERSORT cell-type columns (1-based, excluding the sample `ID` column).
 
-NMF clustering identifies latent sample groups from a feature matrix.
+## NMF clustering (`nmf`)
+
+`nmf` applies non-negative matrix factorisation to non-negative feature matrices and automatically selects the optimal `k` within `--kmin` (default `2`) to `--kmax` by maximising the silhouette score. Use `--kmax 3` for the 10-sample demo (and `--skip_k_2` or a larger `--kmax` in cohorts of `>60` samples):
 
 ```bash
 iobrpy nmf \
   -i "$IOBRPY_DEMO/results_star/05-tme/cibersort_results.csv" \
   -o "$IOBRPY_DEMO/nmf" \
-  --kmax 5 \
+  --kmax 3 \
   --features 1:22
 ```
 
@@ -59,6 +91,10 @@ $IOBRPY_DEMO/nmf/
 
 ## HLA typing
 
+HLA typing with SpecHLA requires 64-bit Linux and coordinate-sorted BAM files (such as those produced by STAR). Set `-r` to match the alignment assembly (`hg38` for GRCh38, `hg19` for GRCh37). Missing external SpecHLA dependencies are checked at runtime and installed automatically via Conda.
+
+### Batch HLA typing (`hla_typing`)
+
 ```bash
 iobrpy hla_typing \
   -b "$IOBRPY_DEMO/results_star/02-star" \
@@ -67,11 +103,157 @@ iobrpy hla_typing \
   -j 8
 ```
 
-The output directory contains:
+`hla_typing` scans `-b` non-recursively for `*.bam`, strips `_Aligned.sortedByCoord.out.bam` to obtain sample IDs, resumes completed samples, and writes:
 
 ```text
 $IOBRPY_DEMO/hla_typing/
 ├── ExtractHLAread/<sample>/
 ├── SpecHLA/<sample>/hla.result.txt
 └── hla_result_merged.txt
+```
+
+### Two-stage single-sample HLA typing (`extract_hla_read` + `spechla`)
+
+For single-sample runs or troubleshooting, run HLA-read extraction and SpecHLA separately:
+
+```bash
+iobrpy extract_hla_read \
+  -s SRR35344560_Normal1 \
+  -b "$IOBRPY_DEMO/results_star/02-star/SRR35344560_Normal1_Aligned.sortedByCoord.out.bam" \
+  -r hg38 \
+  -o "$IOBRPY_DEMO/ExtractHLAread/SRR35344560"
+
+iobrpy spechla \
+  -n SRR35344560_Normal1 \
+  -1 "$IOBRPY_DEMO/ExtractHLAread/SRR35344560/SRR35344560_Normal1_1.fq.gz" \
+  -2 "$IOBRPY_DEMO/ExtractHLAread/SRR35344560/SRR35344560_Normal1_2.fq.gz" \
+  -o "$IOBRPY_DEMO/spechla" \
+  -j 8
+```
+
+## Standalone TCR/BCR repertoire reconstruction (`trust4`)
+
+`trust4` is already included in `runall`, but can also be run independently from aligned BAM files (faster) or cleaned paired FASTQ files:
+
+```bash
+# BAM route (recommended when BAM files exist)
+iobrpy trust4 \
+  -b "$IOBRPY_DEMO/results_star/02-star" \
+  -o "$IOBRPY_DEMO/trust4_star" \
+  -t 8
+
+# Cleaned paired FASTQ route
+iobrpy trust4 \
+  --fqdir "$IOBRPY_DEMO/results_salmon/01-qc" \
+  -o "$IOBRPY_DEMO/trust4_salmon" \
+  -t 8
+```
+
+Cohort-level outputs:
+
+- `trust4_immdata.csv`: combined clonotype-level repertoire records across samples.
+- `trust4_immune_indices.csv`: per-sample repertoire summaries (`Nreads`, `Nclones`, `Length_CDR3`, `Shannon_Index`, `Evenness`, `Top_clone`, `Second_top_clone`, `Rare_clone`, `Second_Rare_clone`, `Gini`, and `Gini_Simpson`).
+
+## Modular FASTQ-to-TPM commands
+
+Use these individual commands when you only want to generate an expression matrix without running downstream TME modules:
+
+```bash
+BOX1_OUT="$IOBRPY_DEMO/box1_fastq_to_tpm"
+mkdir -p "$BOX1_OUT"
+
+# 1. Read QC and trimming
+iobrpy fastq_qc \
+  --path1_fastq "$IOBRPY_DEMO/input/fastq" \
+  --path2_fastp "$BOX1_OUT/01-fastp" \
+  --num_threads 8 \
+  --batch_size 1
+```
+
+Then run either the Salmon steps or the STAR steps:
+
+```bash
+# 2A. Salmon route
+iobrpy batch_salmon \
+  --index "$IOBRPY_REF/salmon/gencode44" \
+  --path_fq "$BOX1_OUT/01-fastp" \
+  --path_out "$BOX1_OUT/02-salmon" \
+  --num_threads 8 \
+  --batch_size 1
+
+iobrpy merge_salmon \
+  --project PRJNA1161405 \
+  --path_salmon "$BOX1_OUT/02-salmon" \
+  --num_processes 8
+
+iobrpy prepare_salmon \
+  -i "$BOX1_OUT/02-salmon/PRJNA1161405_salmon_tpm.tsv.gz" \
+  -o "$BOX1_OUT/prepare_salmon.csv" \
+  --return_feature symbol \
+  --remove_version
+```
+
+```bash
+# 2B. STAR route
+iobrpy batch_star_count \
+  --index "$IOBRPY_REF/star" \
+  --path_fq "$BOX1_OUT/01-fastp" \
+  --path_out "$BOX1_OUT/02-star" \
+  --num_threads 8 \
+  --batch_size 1
+
+iobrpy merge_star_count \
+  --project PRJNA1161405 \
+  --path "$BOX1_OUT/02-star"
+
+iobrpy count2tpm \
+  -i "$BOX1_OUT/02-star/PRJNA1161405.STAR.count.tsv.gz" \
+  -o "$BOX1_OUT/count2tpm.csv" \
+  --idtype ensembl \
+  --org hsa \
+  --remove_version
+```
+
+## Modular TME profiling from a TPM matrix
+
+If you already have a `genes x samples` untransformed TPM matrix (unique human gene symbols in the first column, unique sample IDs as headers), run the all-in-one `tme_profile` command (does not include BayesPrism or clustering):
+
+```bash
+BOX2_TPM="$IOBRPY_DEMO/results_star/03-tpm/count2tpm.csv"
+BOX2_LOG2_TPM="$IOBRPY_DEMO/tpm_log2.csv"
+BOX2_OUT="$IOBRPY_DEMO/box2_tme_profile"
+
+iobrpy tme_profile \
+  -i "$BOX2_TPM" \
+  -o "$BOX2_OUT" \
+  --threads 1
+```
+
+To run individual TME modules separately, first create a `log2(TPM + 1)` matrix with `log2_eset`, then pass untransformed TPM to `cibersort`, `quantiseq`, `epic`, and `LR_cal`, and `log2(TPM + 1)` to `calculate_sig_score`, `IPS`, `estimate`, and `mcpcounter` (see the next chapter for parameter details):
+
+```bash
+iobrpy log2_eset -i "$BOX2_TPM" -o "$BOX2_LOG2_TPM"
+
+iobrpy calculate_sig_score \
+  -i "$BOX2_LOG2_TPM" \
+  -o "$IOBRPY_DEMO/box2_signature_scores.csv" \
+  --signature all \
+  --method integration \
+  --mini_gene_count 2 \
+  --parallel_size 1 \
+  --adjust_eset
+
+iobrpy cibersort -i "$BOX2_TPM" -o "$IOBRPY_DEMO/box2_cibersort.csv" --perm 100 --QN True --absolute False --threads 1
+iobrpy IPS -i "$BOX2_LOG2_TPM" -o "$IOBRPY_DEMO/box2_IPS.csv"
+iobrpy estimate -i "$BOX2_LOG2_TPM" -o "$IOBRPY_DEMO/box2_estimate.csv" --platform affymetrix
+iobrpy mcpcounter -i "$BOX2_LOG2_TPM" -o "$IOBRPY_DEMO/box2_mcpcounter.csv" --features HUGO_symbols
+iobrpy quantiseq -i "$BOX2_TPM" -o "$IOBRPY_DEMO/box2_quantiseq.csv" --tumor --arrays --scale_mrna
+iobrpy epic -i "$BOX2_TPM" -o "$IOBRPY_DEMO/box2_epic.csv" --reference TRef
+
+iobrpy LR_cal \
+  -i "$BOX2_TPM" \
+  -o "$IOBRPY_DEMO/box2_LR_score.csv" \
+  --data_type tpm \
+  --id_type symbol \
+  --verbose
 ```

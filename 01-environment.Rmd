@@ -1,11 +1,34 @@
 # Installation and environment checks
 
-## Create a Conda environment and install IOBRpy
+IOBRpy is tested on 64-bit Linux (Ubuntu 24.04.3 LTS and Ubuntu 26.04.1 LTS). Core workflows and the paired agent skills also run on macOS when IOBRpy is installed from PyPI with external command-line tools from Conda; only SpecHLA-based HLA typing requires 64-bit Linux binaries.
+
+## 64-bit Linux (Bioconda, recommended)
+
+Create a dedicated Python 3.11 environment and install IOBRpy from Bioconda:
 
 ```bash
 conda create -n iobrpy python=3.11 -y
 conda activate iobrpy
 conda install -y -c conda-forge -c bioconda iobrpy
+```
+
+## macOS (PyPI + Conda external tools)
+
+On macOS, install IOBRpy from PyPI so you get the latest release (Bioconda builds for macOS lag behind because SpecHLA depends on Linux binaries), then install the external tools via Conda:
+
+```bash
+conda create -n iobrpy python=3.11 -y
+conda activate iobrpy
+pip install iobrpy
+conda install -y -c conda-forge -c bioconda fastp salmon star trust4
+```
+
+All core workflows and agent skills work on macOS except `hla_typing`, `extract_hla_read`, and `spechla`.
+
+## Docker (optional)
+
+```bash
+docker pull hhn123123/iobrpy:latest
 ```
 
 ## Verify the installation

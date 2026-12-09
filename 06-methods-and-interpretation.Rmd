@@ -1,0 +1,58 @@
+# Methods, parameters, and output interpretation
+
+Bulk TME tools rely on different reference signatures, cell-type definitions, and scoring scales. We recommend running the default six-method panel (`runall` or `tme_profile`) alongside `bayesprism`, keeping each method on its native scale, and judging biological patterns by agreement across complementary methods and related gene signatures rather than relying on a single output.
+
+## TME method comparison and reference selection
+
+| Method | What it outputs | Best suited for | Default settings | When to adjust defaults |
+| :--- | :--- | :--- | :--- | :--- |
+| **CIBERSORT** | Relative fractions of 22 immune cell subsets (LM22; sums to 1 across immune cells) plus per-sample P-value, correlation, and RMSE | Comparing relative immune-subset composition across samples | `--perm 100`, `--QN True`, `--absolute False` | Increase `--perm` (for example, `1000`) for finer empirical P-values; set `--QN False` when quantile normalisation is not wanted for RNA-seq cohorts; set `--absolute True` (`--abs_method sig.score` or `no.sumto1`) to compare overall immune abundance across samples rather than relative composition. |
+| **EPIC** | Cell fractions for immune cells, stromal cells (CAFs, endothelial cells), and uncharacterised (`otherCells`) compartments (sums to 1) | Bulk tumour RNA-seq where stromal and uncharacterised/tumour compartments are of interest | `--reference TRef` | Switch to `--reference BRef` for blood or PBMC samples where tumour stromal signatures do not apply (or `both` to inspect both references). |
+| **quanTIseq** | Fractions of 10 immune cell types plus uncharacterised cells (TIL10; sums to 1, comparable within and across samples) | Estimating directly comparable immune cell fractions in bulk tumour RNA-seq | `--signame TIL10`, `--method lsei`, `--tumor`, `--arrays`, `--scale_mrna` | Omit `--tumor` for non-tumour tissues or PBMC samples; omit `--arrays` if quantile normalisation is not needed for a homogeneous RNA-seq cohort; keep `--scale_mrna` enabled unless comparing unscaled mRNA proportions. |
+| **MCP-counter** | Marker-gene abundance scores for 8 immune and 2 stromal lineages (arbitrary units) | Comparing a given immune or stromal lineage across samples | `--features HUGO_symbols` | Do not compare scores across different cell types within a single sample; set `--features` to `ENSEMBL_ID`, `ENTREZ_ID`, or `affy133P2_probesets` if the matrix does not use HUGO symbols. |
+| **ESTIMATE** | Overall stromal score, immune score, combined ESTIMATE score, and tumour purity | Assessing global immune infiltration, stromal content, and tumour purity in bulk solid tumours | `--platform affymetrix` | Avoid interpreting tumour purity in non-tumour tissues or haematological malignancies; switch `--platform` to `agilent` or `illumina` for those microarray platforms. |
+| **IPS** | Composite immunogenicity score (0-10) and component z-scores (MHC, effector cells, suppressor cells, immune checkpoints) | Summarising tumour immunogenicity, especially in immunotherapy cohorts | Built-in signature set | Use alongside cell-deconvolution methods when cell-type proportions are needed, as IPS reflects immunogenicity rather than cell abundance. |
+| **BayesPrism** | Cell-type fractions (`theta.csv`), posterior uncertainty (`theta_cv.csv`), and deconvolved tumour expression (`Z_tumor.csv`) | Single-cell-guided deconvolution and estimating deconvolved tumour expression | Bundled human single-cell reference (`--key Malignant_cells`) | Supply a matched, well-annotated scRNA-seq reference (`--sc_dat`, `--cell_type_labels`, `--cell_state_labels`, `--key`) when a dataset from the same cancer or tissue type is available. |
+
+## Expression scaling and parameter choices
+
+### Linear TPM vs `log2(TPM + 1)`
+
+- Inside `iobrpy runall`, the untransformed (linear) TPM matrix (`prepare_salmon.csv` or `count2tpm.csv`) is passed automatically to reference-based deconvolution (`cibersort`, `quantiseq`, and `epic`), whereas the `log2(TPM + 1)` matrix (`tpm_matrix.csv`) is passed to `calculate_sig_score`, `IPS`, `estimate`, `mcpcounter`, and `LR_cal`.
+- `iobrpy bayesprism` expects untransformed (linear) TPM (`genes x samples`).
+- When running standalone commands, `cibersort` and `quantiseq` check if the input appears log-scaled (maximum value `< 50`) and convert it back with `2^x`, `calculate_sig_score` applies `log2(x + 1)` conditionally if untransformed values are supplied, and `LR_cal` applies `log2(TPM + 1)` internally. Providing the expected scale explicitly keeps standalone runs transparent and avoids double transformation.
+
+### Why these defaults are used and how to override them
+
+- Default settings for `cibersort` (`--perm 100`, `--QN True`, `--absolute False`) and `quantiseq` (`--tumor`, `--arrays`, `--scale_mrna`) match IOBR and IOBR 2.0 so Python and R results remain directly comparable.
+- You can override parameters either on the command line or by asking `/iobrpy` in plain language (for example, requesting CIBERSORT with `--perm 1000` and `--QN False`); `/iobrpy` checks requested options against IOBRpy's built-in parameter definitions before running the command.
+- Because `runall` and `tme_profile` enable quanTIseq's `--tumor` and `--arrays` flags by default, run standalone `iobrpy quantiseq` when you want to omit those flags (such as for non-tumour or PBMC cohorts).
+
+### Key parameters by module
+
+| Module | Key flags | Default | Meaning and when to change |
+| :--- | :--- | :--- | :--- |
+| `calculate_sig_score` | `--signature` | required (`all` in `runall`/`tme_profile`) | One or more signature groups (`go_bp`, `go_cc`, `go_mf`, `signature_collection`, `signature_tme`, `signature_sc`, `signature_tumor`, `signature_metabolism`, `kegg`, `hallmark`, `reactome`, or `all`). |
+| `calculate_sig_score` | `--method` | `pca` (`integration` in `runall`/`tme_profile`) | Scoring algorithm: `pca`, `zscore`, `ssgsea`, or `integration` (runs all three). |
+| `calculate_sig_score` | `--mini_gene_count`, `--adjust_eset`, `--parallel_size` | `3` (`2` in `runall`/`tme_profile`), `False` (`True` in `runall`/`tme_profile`), `1` | Minimum genes required per signature; extra filtering after log2 transform; CPU threads for scoring. |
+| `cibersort` | `--perm`, `--QN`, `--absolute`, `--abs_method`, `--threads` | `100`, `True`, `False`, `sig.score`, `1` | Permutations for empirical P-values; quantile normalisation; absolute vs relative fractions; absolute scaling method (`sig.score` or `no.sumto1`); parallel threads. |
+| `quantiseq` | `--signame`, `--method`, `--tumor`, `--arrays`, `--scale_mrna`, `--rmgenes` | `TIL10`, `lsei`, `False` (`True` in `runall`/`tme_profile`), `False` (`True` in `runall`/`tme_profile`), `False` (`True` in `runall`/`tme_profile`), `unassigned` | Signature set; solver (`lsei`, `hampel`, `huber`, `bisquare`); tumour aberrant-gene removal; quantile normalisation; mRNA content scaling; genes to exclude (`default`, `none`, or comma-separated list). |
+| `epic` | `--reference` | `TRef` | Reference profile: `TRef` (tumour infiltrating), `BRef` (circulating/blood), or `both`. |
+| `estimate` | `-p/--platform` | `affymetrix` | Platform gene set: `affymetrix` (also computes tumour purity), `agilent`, or `illumina`. |
+| `mcpcounter` | `-f/--features` | required (`HUGO_symbols` in `runall`/`tme_profile`) | Gene identifier type: `HUGO_symbols`, `ENSEMBL_ID`, `ENTREZ_ID`, or `affy133P2_probesets`. |
+| `LR_cal` | `--data_type`, `--id_type`, `--cancer_type` | `tpm`, `ensembl` (`symbol` in `runall`/`tme_profile`), `pancan` | Input scale (`tpm` or `count`); gene ID type (`ensembl`, `entrez`, `symbol`, `mgi`); cancer-type ligand-receptor network. |
+| `bayesprism` | `--threads`, `--sc_dat`, `--cell_type_labels`, `--cell_state_labels`, `--key` | `8`, bundled human reference, `Malignant_cells` | CPU cores; optional custom `cells x genes` scRNA-seq count matrix, headerless cell-type and cell-state label files, and malignant cell-type label (`--key`). |
+| `tme_cluster` | `--features`, `--pattern`, `--id`, `--scale`/`--no-scale`, `--min_nc`, `--max_nc` | `None`, `None`, first col, `True`, `2`, `6` | 1-based feature column range (excluding sample ID) or column-name regex; sample ID column; z-score scaling; candidate `k` range for automatic KL-index selection. |
+| `nmf` | `--features`, `--kmin`, `--kmax`, `--log1p`, `--normalize`, `--shift`, `--skip_k_2`, `--max-iter` | `None`, `2`, `8`, `False`, `False`, `None`, `False`, `1000` | Feature columns; candidate `k` range for silhouette selection; optional `log1p`, L1 row normalisation, or constant shift for negative values; skip `k=2`; iteration cap. |
+
+## What each output type can and cannot tell you
+
+IOBRpy produces five distinct types of biological output linked by shared sample IDs. Each answers a different question and has its own limits:
+
+| Output type | Key files | What it tells you | What it cannot establish | Practical guidance |
+| :--- | :--- | :--- | :--- | :--- |
+| **Cell-type deconvolution** | `05-tme/*_results.csv`, `05-tme/deconvo_merged.csv`, `bayesprism/theta.csv`, `theta_cv.csv`, `Z_tumor.csv` | Computational estimates of immune and stromal abundance from bulk expression, plus posterior uncertainty and deconvolved tumour expression (BayesPrism). | Exact physical cell counts or proportions, spatial localisation, or direct equivalence of raw values across methods with different references. | Keep each method on its native scale; evaluate consistent group trends across complementary deconvolution methods and related signatures. |
+| **Gene-signature scores** | `04-signatures/calculate_sig_score.csv` | Relative transcriptional activity of curated pathways and immune states across samples (PCA, z-score, ssGSEA). | Protein abundance, post-translational activity, cell-type origin of expression, or causal mechanism. | Interpret scores relative to other samples in the same cohort and cross-check against deconvolution outputs. |
+| **Ligand-receptor scores** | `06-LR_cal/lr_cal.csv` | Bulk co-expression activity of curated ligand-receptor pairs. | Which cell types express the ligand or receptor, spatial proximity, or physical protein binding. | Treat high-scoring pairs as candidate signalling axes to check in single-cell, spatial, or experimental data. |
+| **TCR/BCR repertoire metrics** | `07-TCRBCR/*_report.tsv`, `trust4_immdata.csv`, `trust4_immune_indices.csv` | Detectable clonotypes, read support, CDR3 length, clonal expansion, and diversity metrics (Shannon, evenness, Gini, Gini-Simpson) from expressed reads. | Antigen specificity, full repertoire depth in shallow bulk RNA-seq, or functional T/B-cell reactivity. | Check `Nreads` and `Nclones` alongside `fastp`/MultiQC reports; treat diversity metrics from low-depth samples cautiously. |
+| **HLA genotypes** | `hla_typing/SpecHLA/<sample>/hla.result.txt`, `hla_result_merged.txt` | High-resolution (typically 2-field) HLA class I and II allele calls from aligned RNA-seq reads. | HLA transcript/protein expression levels, peptide binding, or active antigen presentation. | Verify alignment reference (`hg38` vs `hg19`) and read depth over HLA loci before cohort-level association analyses. |

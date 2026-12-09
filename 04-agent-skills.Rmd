@@ -1,18 +1,36 @@
-# Agent-assisted workflow
+# AI agent setup and workflow
 
-## Install the agent skills
+IOBRpy can be run directly from the command line or interactively through an AI coding assistant such as Claude Code or Codex. All calculations are still executed by native `iobrpy` commands; the agent skills only help inspect project folders, prepare commands, check completed outputs, and draft plotting or statistical scripts.
+
+## Key concepts
+
+- **AI agent:** A command-line assistant (such as Claude Code or Codex) that can read local project folders and run shell tools from natural-language instructions.
+- **Agent skills:** Plain-text Markdown instruction files (`SKILL.md` and reference notes) that tell an AI assistant how to handle a specific task. IOBRpy ships two paired skills: `/iobrpy` for workflow planning and execution, and `/iobrpy-result` for reviewing completed outputs.
+- **MCP (Model Context Protocol) server:** A standard local interface that lets an AI agent call structured helper tools. IOBRpy provides a local Python MCP server (`iobrpy-cli-mcp`) for scanning project folders, checking parameters, and running native commands.
+- **Plugins / slash commands:** Client integrations for Claude Code and Codex that register `/iobrpy` and `/iobrpy-result` so you can activate either skill directly in chat.
+
+## Prerequisites
+
+Before installing the agent skills, confirm that:
+
+1. Your `iobrpy` Conda environment is active and verified (`iobrpy --version`).
+2. [Claude Code](https://github.com/anthropics/claude-code) and/or [Codex CLI](https://github.com/openai/codex) are already installed on your machine.
+
+## Install and verify the agent skills
+
+Install both skills and MCP registration for all supported clients (replace `--client all` with `--client claude-code` or `--client codex` if you only use one client):
 
 ```bash
 iobrpy-cli agent install --client all
 ```
 
-## Verify the installation
+Verify the setup:
 
 ```bash
 iobrpy-cli agent status
 ```
 
-## Start Claude Code or Codex
+Open or restart Claude Code or Codex once after installation so the newly installed skills are loaded:
 
 ```bash
 claude
@@ -22,20 +40,59 @@ claude
 codex
 ```
 
-## Inspect the project
+## Using `/iobrpy` and `/iobrpy-result`
+
+You only need to type `/iobrpy` once to activate the workflow skill in a conversation. Follow-up messages in the same session can be written in plain natural language without repeating `/iobrpy`. Similarly, type `/iobrpy-result` once when switching to result review.
+
+### 1. Inspect the project
 
 ```text
 /iobrpy Please scan /analysis/IOBRpy_PRJNA1161405_demo. Show the full checklist first, then report the current stage and the best next step.
 ```
 
-## Run the recommended analysis
+The workflow skill scans the directory, prints the checklist of completed and remaining steps alongside a decision-boundary table, and proposes the next supported `iobrpy` command with source labels.
+
+### 2. Run the recommended analysis
+
+After confirming the route (for example, Salmon or STAR) and adjusting any parameters you want to change, send a plain natural-language follow-up:
 
 ```text
-/iobrpy Run the recommended analysis step and save the outputs to /analysis/IOBRpy_PRJNA1161405_demo/<output_directory>.
+Run the recommended analysis step and save the outputs to /analysis/IOBRpy_PRJNA1161405_demo/<output_directory>.
 ```
 
-## Review the results
+Before running anything, the skill verifies input types, paths, and adjustable parameters, flags incomplete or mismatched inputs, and prints the exact native `iobrpy` command for confirmation.
+
+### 3. Review completed outputs
+
+Once native outputs are ready, activate the result skill:
 
 ```text
 /iobrpy-result Please audit and summarise /analysis/IOBRpy_PRJNA1161405_demo/<output_directory>. Perform appropriate statistical analyses and compare the Normal and HCC groups. Generate method-aware visualisations in R and provide a basic interpretation of the results.
+```
+
+## What the agent checks vs what you decide
+
+To keep workflow automation separate from scientific judgment, both skills display a five-column decision-boundary table (`Decision point | What IOBRpy determines | What the user must assess | Key assumptions / contraindications | Default action`) and label each substantive reply by source:
+
+- **IOBRpy workflow:** What native commands ran or were verified from existing files.
+- **Fixed skill rules:** Mandatory checks, parameter validation, and confirmation steps.
+- **AI judgment:** Suggestions such as resolving folder ambiguity, choosing a route or settings, or drafting basic interpretation.
+
+Before running clustering or statistical comparisons, the result skill reviews sample metadata (group labels, sample size per group, technical or repeated samples from the same patient, and covariates such as batch or treatment) and asks you to confirm the study design. All native output tables are left unchanged, while the generated statistical and plotting scripts and plotted source data are saved alongside the figures so every number can be checked independently.
+
+## Local customization
+
+To modify the Markdown skill files or Python MCP helpers locally:
+
+```bash
+git clone https://github.com/IOBR/IOBRpy.git
+cd IOBRpy
+pip install -e .
+```
+
+- Edit Python workflow or MCP helpers under `agent-harness/iobrpy_cli/iobrpy/` (changes take effect immediately in editable mode; restart your agent client to reload `iobrpy-cli-mcp`).
+- Edit the plain-text Markdown skill files under `agent-harness/iobrpy_cli/iobrpy/agent_assets/` or `agent-harness/iobrpy_result/agent_assets/`, then refresh the installed client copies and restart the client:
+
+```bash
+iobrpy-cli agent install --client all --force
 ```

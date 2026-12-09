@@ -13,4 +13,6 @@ rmd_files:
   - 04-agent-skills.Rmd
   - 04-runall.Rmd
   - 05-standalone-analyses.Rmd
+  - 06-methods-and-interpretation.Rmd
+  - 07-troubleshooting.Rmd
   - 06-references.Rmd

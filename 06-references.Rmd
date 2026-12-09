@@ -20,6 +20,12 @@
 
 **STAR:** Dobin A, Davis CA, Schlesinger F, et al. (2013). STAR: ultrafast universal RNA-seq aligner. *Bioinformatics*, 29(1), 15-21. https://doi.org/10.1093/bioinformatics/bts635
 
+**GENCODE:** Frankish A, Carbonell-Sala S, Diekhans M, et al. (2023). GENCODE: reference annotation for the human and mouse genomes in 2023. *Nucleic Acids Research*, 51(D1), D942-D949. https://doi.org/10.1093/nar/gkac1071
+
+**SAMtools / BCFtools:** Danecek P, Bonfield JK, Liddle J, et al. (2021). Twelve years of SAMtools and BCFtools. *GigaScience*, 10(2), giab008. https://doi.org/10.1093/gigascience/giab008
+
+**HTSlib:** Bonfield JK, Marshall J, Danecek P, et al. (2021). HTSlib: C library for reading/writing high-throughput sequencing data. *GigaScience*, 10(2), giab007. https://doi.org/10.1093/gigascience/giab007
+
 ## TME deconvolution and scoring
 
 **CIBERSORT:** Newman AM, Liu CL, Green MR, et al. (2015). Robust enumeration of cell subsets from tissue expression profiles. *Nature Methods*, 12(5), 453-457. https://doi.org/10.1038/nmeth.3337
@@ -44,9 +50,13 @@
 
 **PCA:** Ringner M. (2008). What is principal component analysis? *Nature Biotechnology*, 26(3), 303-304. https://doi.org/10.1038/nbt0308-303
 
+**Ligand-receptor scoring (EaSIeR):** Lapuente-Santana O, van Genderen M, Hilbers PAJ, Finotello F, Eduati F. (2021). Interpretable systems biomarkers predict response to immune-checkpoint inhibitors. *Patterns*, 2(8), 100293. https://doi.org/10.1016/j.patter.2021.100293
+
 ## HLA typing and immune repertoire
 
 **SpecHLA:** Wang S, Wang M, Chen L, et al. (2023). SpecHLA enables full-resolution HLA typing from sequencing data. *Cell Reports Methods*, 3(9), 100589. https://doi.org/10.1016/j.crmeth.2023.100589
+
+**IPD-IMGT/HLA Database:** Barker DJ, Maccari G, Georgiou X, et al. (2023). The IPD-IMGT/HLA Database. *Nucleic Acids Research*, 51(D1), D1053-D1060. https://doi.org/10.1093/nar/gkac1011
 
 **TRUST4:** Song L, Cohen D, Ouyang Z, Cao Y, Hu X, Liu XS. (2021). TRUST4: immune repertoire reconstruction from bulk and single-cell RNA-seq data. *Nature Methods*, 18(6), 627-630. https://doi.org/10.1038/s41592-021-01142-2
 

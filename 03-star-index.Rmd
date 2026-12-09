@@ -1,6 +1,24 @@
-# Build the Salmon and STAR indexes
+# Prepare the Salmon and STAR indexes
 
-## Prerequisites
+You can either download the prebuilt GENCODE v44 (GRCh38) index archive from Zenodo (Option A) or build the Salmon and STAR indexes locally (Option B).
+
+## Option A: Download prebuilt indexes (recommended on lower-RAM machines)
+
+Building a human STAR genome index locally requires high memory. To save setup time or avoid out-of-memory errors, download and extract the prebuilt Salmon and STAR index archive (`reference.tar.gz`, 27.7 GB) from [Zenodo (record 24896845)](https://zenodo.org/records/24896845):
+
+```bash
+cd "$IOBRPY_DEMO"
+wget -c -O reference.tar.gz \
+  "https://zenodo.org/records/24896845/files/reference.tar.gz?download=1"
+tar -xzf reference.tar.gz
+export IOBRPY_REF="$IOBRPY_DEMO/reference"
+```
+
+After extraction, skip Option B and proceed directly to the next chapter.
+
+## Option B: Build the indexes locally
+
+### Download GENCODE v44 and GRCh38 files
 
 ```bash
 conda activate iobrpy
@@ -9,31 +27,34 @@ mkdir -p "$IOBRPY_REF"
 cd "$IOBRPY_REF"
 
 wget -c \
-https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/gencode.v44.transcripts.fa.gz
+  https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/gencode.v44.transcripts.fa.gz
 wget -c \
-https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/gencode.v44.annotation.gtf.gz
+  https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/gencode.v44.annotation.gtf.gz
 wget -c \
-https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/GRCh38.primary_assembly.genome.fa.gz
+  https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_44/GRCh38.primary_assembly.genome.fa.gz
+```
 
+If you plan to use the STAR route, decompress the genome FASTA and annotation GTF. `STAR --runMode genomeGenerate` requires uncompressed files, whereas `salmon index` reads gzipped FASTA directly so `gencode.v44.transcripts.fa.gz` does not need to be decompressed:
+
+```bash
 gunzip -f \
-  gencode.v44.transcripts.fa.gz \
   gencode.v44.annotation.gtf.gz \
   GRCh38.primary_assembly.genome.fa.gz
 ```
 
-## Build Salmon index
+### Build the Salmon index
 
 ```bash
 mkdir -p "$IOBRPY_REF/salmon"
 
 salmon index \
-  -t "$IOBRPY_REF/gencode.v44.transcripts.fa" \
+  -t "$IOBRPY_REF/gencode.v44.transcripts.fa.gz" \
   -i "$IOBRPY_REF/salmon/gencode44" \
   -k 31 \
   -p 8
 ```
 
-## Build STAR index
+### Build the STAR index
 
 ```bash
 mkdir -p "$IOBRPY_REF/star"
@@ -48,7 +69,8 @@ STAR --runMode genomeGenerate \
 
 ## Notes
 
-- **Release/assembly:** This guide uses **GENCODE v44** (GRCh38).
+- **Release and consistency:** This guide uses **GENCODE v44** and **GRCh38**. Always build Salmon and STAR indexes from the same genome assembly and annotation release used across the rest of your project.
+- **Read length (`--sjdbOverhang`):** For STAR, `--sjdbOverhang` should ideally be set to `read_length - 1`. As noted in the STAR manual, the default value of `100` works well for most general uses and reusable indexes.
 - **Threads:** The Salmon index uses 8 threads, and the STAR index uses 16 threads.
-- **Index type:** Salmon uses the transcriptome index at `$IOBRPY_REF/salmon/gencode44`; STAR uses the genome index at `$IOBRPY_REF/star`.
-- **Storage:** STAR indexes are large (tens of GB), whereas Salmon indexes require substantially less space.
+- **Index paths:** Salmon uses `$IOBRPY_REF/salmon/gencode44`; STAR uses `$IOBRPY_REF/star`.
+- **Storage:** STAR indexes require tens of GB of disk space, whereas Salmon indexes are much smaller.

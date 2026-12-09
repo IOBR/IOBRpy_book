@@ -1,5 +1,7 @@
 # Run the Salmon and STAR workflows
 
+Choose **Salmon mode** when transcript quantification and TME profiling are your main goals and BAM files are not needed. Choose **STAR mode** when you also need coordinate-sorted BAM files—particularly for SpecHLA-based HLA typing or BAM-based TRUST4 analysis. Although STAR alignment takes longer than Salmon quantification, BAM-based TRUST4 is much faster than FASTQ-based TRUST4, so STAR mode finishes sooner overall on the ten-sample demo (~20 h vs ~30 h at 8 threads and `--batch_size 1`).
+
 ## Run Salmon mode `runall`
 
 ```bash
@@ -28,17 +30,19 @@ iobrpy runall \
 
 ## What is already included
 
-Do not rerun these components in separate chapters. Both `runall` modes already perform:
+Do not rerun these components separately after `runall`. Both modes perform:
 
-1. fastp quality control;
+1. `fastp` quality control and cohort-level MultiQC reporting;
 2. Salmon quantification or STAR alignment and gene counting;
-3. merged expression output, TPM matrix preparation, and log2 transformation of the TPM matrix;
-4. signature scoring;
-5. six-method TME panel: run CIBERSORT, IPS, ESTIMATE, MCPcounter, quanTIseq, and EPIC, then merge their outputs;
-6. ligand-receptor scoring;
-7. TRUST4 TCR/BCR analysis.
+3. expression merging, untransformed TPM preparation (`prepare_salmon.csv` or `count2tpm.csv`), and `log2(TPM + 1)` transformation (`tpm_matrix.csv`);
+4. signature scoring (`calculate_sig_score`);
+5. the default six-method TME panel (`cibersort`, `IPS`, `estimate`, `mcpcounter`, `quantiseq`, `epic`) plus the merged table (`deconvo_merged.csv`);
+6. ligand-receptor scoring (`LR_cal`);
+7. TRUST4 TCR/BCR repertoire reconstruction (`07-TCRBCR/`), using cleaned paired FASTQ files in Salmon mode and coordinate-sorted BAM files in STAR mode.
 
-## Salmon mode output contract
+Inside `runall`, untransformed TPM (`prepare_salmon.csv` or `count2tpm.csv`) is passed automatically to reference-based deconvolution (`cibersort`, `quantiseq`, and `epic`), whereas `log2(TPM + 1)` (`tpm_matrix.csv`) is passed to `calculate_sig_score`, `IPS`, `estimate`, `mcpcounter`, and `LR_cal`.
+
+## Salmon mode outputs
 
 ```text
 $IOBRPY_DEMO/results_salmon/
@@ -66,7 +70,7 @@ $IOBRPY_DEMO/results_salmon/
     └── trust4_immune_indices.csv
 ```
 
-## STAR mode output contract
+## STAR mode outputs
 
 ```text
 $IOBRPY_DEMO/results_star/
@@ -94,8 +98,8 @@ $IOBRPY_DEMO/results_star/
     └── trust4_immune_indices.csv
 ```
 
-The standalone analyses chapter reuses three outputs:
+The standalone analyses chapter reuses three outputs from STAR mode:
 
-- `03-tpm/count2tpm.csv` for BayesPrism;
+- `03-tpm/count2tpm.csv` (untransformed TPM) for BayesPrism;
 - `05-tme/cibersort_results.csv` for TME and NMF clustering;
 - `02-star/*_Aligned.sortedByCoord.out.bam` for HLA typing.
