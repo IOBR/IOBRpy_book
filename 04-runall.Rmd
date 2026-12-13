@@ -1,6 +1,6 @@
 # Run the Salmon and STAR workflows
 
-Choose **Salmon mode** when transcript quantification and TME profiling are your main goals and BAM files are not needed. Choose **STAR mode** when you also need coordinate-sorted BAM files—particularly for SpecHLA-based HLA typing or BAM-based TRUST4 analysis. Although STAR alignment takes longer than Salmon quantification, BAM-based TRUST4 is much faster than FASTQ-based TRUST4, so STAR mode finishes sooner overall on the ten-sample demo (~20 h vs ~30 h at 8 threads and `--batch_size 1`).
+Choose **Salmon mode** when transcript quantification and TME profiling are your main goals and BAM files are not needed. Choose **STAR mode** when you also need coordinate-sorted BAM files or STAR-derived raw gene counts—particularly for SpecHLA-based HLA typing, BAM-based TRUST4 analysis, or BayesPrism deconvolution. Although STAR alignment takes longer than Salmon quantification, BAM-based TRUST4 is much faster than FASTQ-based TRUST4, so STAR mode finishes sooner overall on the ten-sample demo (~20 h vs ~30 h at 8 threads and `--batch_size 1`).
 
 ## Run Salmon mode `runall`
 
@@ -40,7 +40,7 @@ Do not rerun these components separately after `runall`. Both modes perform:
 6. ligand-receptor scoring (`LR_cal`);
 7. TRUST4 TCR/BCR repertoire reconstruction (`07-TCRBCR/`), using cleaned paired FASTQ files in Salmon mode and coordinate-sorted BAM files in STAR mode.
 
-Inside `runall`, untransformed TPM (`prepare_salmon.csv` or `count2tpm.csv`) is passed automatically to reference-based deconvolution (`cibersort`, `quantiseq`, and `epic`), whereas `log2(TPM + 1)` (`tpm_matrix.csv`) is passed to `calculate_sig_score`, `IPS`, `estimate`, `mcpcounter`, and `LR_cal`.
+Inside `runall`, untransformed TPM (`prepare_salmon.csv` or `count2tpm.csv`) is passed automatically to reference-based deconvolution (`cibersort`, `quantiseq`, and `epic`) and ligand-receptor scoring (`LR_cal`, which applies `log2` transformation internally), whereas `log2(TPM + 1)` (`tpm_matrix.csv`) is passed to `calculate_sig_score`, `IPS`, `estimate`, and `mcpcounter`.
 
 ## Salmon mode outputs
 
@@ -100,6 +100,6 @@ $IOBRPY_DEMO/results_star/
 
 The standalone analyses chapter reuses three outputs from STAR mode:
 
-- `03-tpm/count2tpm.csv` (untransformed TPM) for BayesPrism;
+- `02-star/PRJNA1161405.STAR.count.tsv.gz` (raw bulk gene counts) for BayesPrism;
 - `05-tme/cibersort_results.csv` for TME and NMF clustering;
 - `02-star/*_Aligned.sortedByCoord.out.bam` for HLA typing.

@@ -2,7 +2,7 @@
 
 ## Download the FASTQ files
 
-The worked example uses ten paired-end RNA-seq samples from PRJNA1161405: `Normal1`-`Normal5` (`SRR35344560`-`SRR35344564`) and `HCC1`-`HCC5` (`SRR35344566`-`SRR35344570`).
+The worked example uses ten paired-end RNA-seq samples from GEO dataset GSE277232 (NCBI SRA project PRJNA1161405): `Normal1`-`Normal5` (`SRR35344560`-`SRR35344564`) and `HCC1`-`HCC5` (`SRR35344566`-`SRR35344570`).
 
 Install `sra-tools` and `pigz`, then fetch and compress the ten pairs with the helper script `download_example_fastq.py`:
 
@@ -65,4 +65,4 @@ By default, IOBRpy expects paired FASTQ files ending in `_1.fastq.gz` and `_2.fa
 
 Before launching `fastp`, `fastq_qc` checks filename pairing: it warns about orphan reverse files and skips samples missing a reverse mate. Because neither `fastq_qc` nor `fastp` checks read-level mate correspondence across misnamed files, confirm that R1 and R2 filenames belong to the same sample.
 
-Data source: [NCBI BioProject PRJNA1161405](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1161405).
+Data source: [GEO dataset GSE277232](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE277232) ([NCBI SRA project PRJNA1161405](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1161405)).

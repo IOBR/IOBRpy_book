@@ -4,40 +4,50 @@ BayesPrism, clustering, and HLA typing run separately from `runall`. This chapte
 
 ## BayesPrism
 
-BayesPrism uses a Bayesian model with a single-cell RNA-seq reference to estimate cell-type proportions (`theta.csv`), posterior uncertainty (`theta_cv.csv`), and deconvolved tumour-cell expression (`Z_tumor.csv`) from bulk RNA-seq. Always supply an untransformed `genes x samples` TPM matrix as `-i`.
+BayesPrism uses a Bayesian model with a single-cell RNA-seq reference to estimate cell-type proportions (`theta.csv`), their coefficients of variation (`theta_cv.csv`), and deconvolved tumour-cell expression (`Z_tumor.csv`) from a raw `genes x samples` bulk gene-count matrix. Human Ensembl gene IDs in the bulk matrix (such as the merged STAR count matrix `02-star/PRJNA1161405.STAR.count.tsv.gz`) are mapped automatically to gene symbols when the single-cell reference uses gene symbols.
 
-### Default bundled human reference
+By default, IOBRpy uses a bundled human lung adenocarcinoma (LUAD) single-cell reference (`GSE131907`, default `--key Malignant_cells`). Whenever available, we recommend supplying a single-cell reference from the matching cancer type.
 
-By default, BayesPrism uses IOBRpy's bundled human single-cell reference, so you can run it alongside the default six-method panel without preparing single-cell data:
+### HCC-matched reference (worked example, GSE149614)
+
+Because the worked example analyses normal liver and HCC tissues, download and run `prepare_hcc_bayesprism_reference.py` to build the three HCC reference files (`sc_dat.csv.gz`, `cell_type_labels.csv`, and `cell_state_labels.csv`; tumour key `Malignant_hepatocyte`) from GEO dataset `GSE149614`, then run `iobrpy bayesprism` on the STAR-merged gene-count matrix (~25 min at 8 threads):
 
 ```bash
+mkdir -p "$IOBRPY_DEMO/reference/bayesprism_hcc"
+cd "$IOBRPY_DEMO/reference/bayesprism_hcc"
+curl -fsSLO \
+  https://raw.githubusercontent.com/IOBR/IOBRpy/main/scripts/prepare_hcc_bayesprism_reference.py
+python prepare_hcc_bayesprism_reference.py
+
 iobrpy bayesprism \
-  -i "$IOBRPY_DEMO/results_star/03-tpm/count2tpm.csv" \
+  -i "$IOBRPY_DEMO/results_star/02-star/PRJNA1161405.STAR.count.tsv.gz" \
   -o "$IOBRPY_DEMO/bayesprism" \
+  --sc_dat "$IOBRPY_DEMO/reference/bayesprism_hcc/sc_dat.csv.gz" \
+  --cell_type_labels "$IOBRPY_DEMO/reference/bayesprism_hcc/cell_type_labels.csv" \
+  --cell_state_labels "$IOBRPY_DEMO/reference/bayesprism_hcc/cell_state_labels.csv" \
+  --key Malignant_hepatocyte \
   --threads 8
 ```
 
-### Custom single-cell reference (optional)
+### Default bundled human LUAD reference
 
-Supplying a custom reference is optional and is useful when you have a well-annotated scRNA-seq dataset from the same cancer or tissue type:
+For LUAD cohorts, or when no matching cancer-type reference is available, omit `--sc_dat`, `--cell_type_labels`, `--cell_state_labels`, and `--key` to run with the bundled human LUAD reference (`--key Malignant_cells`):
 
 ```bash
 iobrpy bayesprism \
-  -i "$IOBRPY_DEMO/results_star/03-tpm/count2tpm.csv" \
-  -o "$IOBRPY_DEMO/bayesprism_custom" \
-  --sc_dat /path/to/sc_dat.csv \
-  --cell_type_labels /path/to/cell_type_labels.csv \
-  --cell_state_labels /path/to/cell_state_labels.csv \
-  --key Malignant_cells \
+  -i "$IOBRPY_DEMO/results_star/02-star/PRJNA1161405.STAR.count.tsv.gz" \
+  -o "$IOBRPY_DEMO/bayesprism_luad" \
   --threads 8
 ```
 
-Input format for a custom reference:
+### Custom single-cell reference format
 
-- `--sc_dat`: single-cell raw count matrix arranged as `cells x genes` (first column = cell IDs, first row = human gene symbols).
+To use any other matched single-cell reference, supply:
+
+- `--sc_dat`: single-cell raw count matrix arranged as `cells x genes` (CSV/TSV, optionally `.gz`; first column = cell IDs, first row = human gene symbols).
 - `--cell_type_labels`: single-column file with **no header**, one cell-type label per line, in the exact same cell order as `--sc_dat`.
 - `--cell_state_labels`: single-column file with **no header**, one cell-state label per line, in the exact same cell order as `--sc_dat`.
-- `--key`: label in `--cell_type_labels` that designates malignant/tumour cells (required whenever `--sc_dat` is provided; defaults to `Malignant_cells` for the bundled reference).
+- `--key`: tumour cell-type label in `--cell_type_labels` (required whenever `--sc_dat` is provided; e.g., `Malignant_hepatocyte` for `GSE149614`, or `Malignant_cells` for the bundled LUAD reference).
 
 The output directory contains:
 
@@ -50,7 +60,7 @@ $IOBRPY_DEMO/bayesprism/
 
 ## TME clustering (`tme_cluster`)
 
-> **Cohort size:** The 10-sample worked example is too small for reliable biological clustering and only shows command usage and output format. For unsupervised clustering in biological studies, we recommend cohorts of `>60` samples.
+> **Cohort size:** The 10-sample worked example is too small for reliable biological clustering and only shows command usage and output format. In biological studies, there is no universal sample-size cut-off because clustering stability depends on the number of clusters, input features, and cohort heterogeneity; in practice, larger cohorts (for example, >=60 samples) are generally better suited for exploring stable subgroups.
 
 `tme_cluster` runs Hartigan-Wong k-means clustering on user-selected feature columns, applies z-score scaling by default (`--scale`; disable with `--no-scale`), and selects the optimal `k` within `--min_nc`..`--max_nc` using the Krzanowski-Lai (KL) index:
 
@@ -70,7 +80,7 @@ Here `--features 1:22` selects the 22 CIBERSORT cell-type columns (1-based, excl
 
 ## NMF clustering (`nmf`)
 
-`nmf` applies non-negative matrix factorisation to non-negative feature matrices and automatically selects the optimal `k` within `--kmin` (default `2`) to `--kmax` by maximising the silhouette score. Use `--kmax 3` for the 10-sample demo (and `--skip_k_2` or a larger `--kmax` in cohorts of `>60` samples):
+`nmf` applies non-negative matrix factorisation to non-negative feature matrices and automatically selects the optimal `k` within `--kmin` (default `2`) to `--kmax` by maximising the silhouette score. Use `--kmax 3` for the 10-sample demo (and `--skip_k_2` or a larger `--kmax` in larger cohorts):
 
 ```bash
 iobrpy nmf \
@@ -243,11 +253,11 @@ iobrpy calculate_sig_score \
   --parallel_size 1 \
   --adjust_eset
 
-iobrpy cibersort -i "$BOX2_TPM" -o "$IOBRPY_DEMO/box2_cibersort.csv" --perm 100 --QN True --absolute False --threads 1
+iobrpy cibersort -i "$BOX2_TPM" -o "$IOBRPY_DEMO/box2_cibersort.csv" --perm 100 --QN False --absolute False --threads 1
 iobrpy IPS -i "$BOX2_LOG2_TPM" -o "$IOBRPY_DEMO/box2_IPS.csv"
-iobrpy estimate -i "$BOX2_LOG2_TPM" -o "$IOBRPY_DEMO/box2_estimate.csv" --platform affymetrix
+iobrpy estimate -i "$BOX2_LOG2_TPM" -o "$IOBRPY_DEMO/box2_estimate.csv"
 iobrpy mcpcounter -i "$BOX2_LOG2_TPM" -o "$IOBRPY_DEMO/box2_mcpcounter.csv" --features HUGO_symbols
-iobrpy quantiseq -i "$BOX2_TPM" -o "$IOBRPY_DEMO/box2_quantiseq.csv" --tumor --arrays --scale_mrna
+iobrpy quantiseq -i "$BOX2_TPM" -o "$IOBRPY_DEMO/box2_quantiseq.csv" --tumor --scale_mrna
 iobrpy epic -i "$BOX2_TPM" -o "$IOBRPY_DEMO/box2_epic.csv" --reference TRef
 
 iobrpy LR_cal \

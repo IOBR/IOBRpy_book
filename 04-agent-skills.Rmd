@@ -76,7 +76,8 @@ To keep workflow automation separate from scientific judgment, both skills displ
 
 - **IOBRpy workflow:** What native commands ran or were verified from existing files.
 - **Fixed skill rules:** Mandatory checks, parameter validation, and confirmation steps.
-- **AI judgment:** Suggestions such as resolving folder ambiguity, choosing a route or settings, or drafting basic interpretation.
+- **AI judgment:** Advisory suggestions such as resolving folder ambiguity, choosing a route or settings, or drafting basic interpretation.
+- **User decisions:** Route selection, parameter choices, study-design confirmation, command approval, and final scientific judgment.
 
 Before running clustering or statistical comparisons, the result skill reviews sample metadata (group labels, sample size per group, technical or repeated samples from the same patient, and covariates such as batch or treatment) and asks you to confirm the study design. All native output tables are left unchanged, while the generated statistical and plotting scripts and plotted source data are saved alongside the figures so every number can be checked independently.
 

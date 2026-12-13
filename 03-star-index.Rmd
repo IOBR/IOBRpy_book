@@ -4,12 +4,13 @@ You can either download the prebuilt GENCODE v44 (GRCh38) index archive from Zen
 
 ## Option A: Download prebuilt indexes (recommended on lower-RAM machines)
 
-Building a human STAR genome index locally requires high memory. To save setup time or avoid out-of-memory errors, download and extract the prebuilt Salmon and STAR index archive (`reference.tar.gz`, 27.7 GB) from [Zenodo (record 24896845)](https://zenodo.org/records/24896845):
+Building a human STAR genome index locally requires high memory. To save setup time or avoid out-of-memory errors, download and extract the prebuilt Salmon and STAR index archive (`reference.tar.gz`, 27.7 GB) from [Zenodo (record 25125121)](https://zenodo.org/records/25125121):
 
 ```bash
 cd "$IOBRPY_DEMO"
+conda install -y -c conda-forge wget curl
 wget -c -O reference.tar.gz \
-  "https://zenodo.org/records/24896845/files/reference.tar.gz?download=1"
+  "https://zenodo.org/records/25125121/files/reference.tar.gz?download=1"
 tar -xzf reference.tar.gz
 export IOBRPY_REF="$IOBRPY_DEMO/reference"
 ```
@@ -22,6 +23,7 @@ After extraction, skip Option B and proceed directly to the next chapter.
 
 ```bash
 conda activate iobrpy
+conda install -y -c conda-forge wget curl
 export IOBRPY_REF="$IOBRPY_DEMO/reference"
 mkdir -p "$IOBRPY_REF"
 cd "$IOBRPY_REF"

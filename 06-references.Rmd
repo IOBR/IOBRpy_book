@@ -40,13 +40,21 @@
 
 ## Signature analysis
 
-**ssGSEA:** Barbie DA, Tamayo P, Boehm JS, et al. (2009). Systematic RNA interference reveals that oncogenic KRAS-driven cancers require TBK1. *Nature*, 462(7269), 108-112. https://doi.org/10.1038/nature08460
+**z-score:** Lee E, Chuang HY, Kim JW, Ideker T, Lee D. (2008). Inferring Pathway Activity toward Precise Disease Classification. *PLoS Computational Biology*, 4(11), e1000217. https://doi.org/10.1371/journal.pcbi.1000217
 
-**GSEApy:** Fang Z, Liu X, Peltz G. (2023). GSEApy: a comprehensive package for performing gene set enrichment analysis in Python. *Bioinformatics*, 39(1), btac757. https://doi.org/10.1093/bioinformatics/btac757
+**ssGSEA:** Barbie DA, Tamayo P, Boehm JS, et al. (2009). Systematic RNA interference reveals that oncogenic KRAS-driven cancers require TBK1. *Nature*, 462(7269), 108-112. https://doi.org/10.1038/nature08460
 
 **PCA:** Ringner M. (2008). What is principal component analysis? *Nature Biotechnology*, 26(3), 303-304. https://doi.org/10.1038/nbt0308-303
 
 **Ligand-receptor scoring (EaSIeR):** Lapuente-Santana O, van Genderen M, Hilbers PAJ, Finotello F, Eduati F. (2021). Interpretable systems biomarkers predict response to immune-checkpoint inhibitors. *Patterns*, 2(8), 100293. https://doi.org/10.1016/j.patter.2021.100293
+
+## Clustering
+
+**NMF:** Brunet JP, Tamayo P, Golub TR, Mesirov JP. (2004). Metagenes and molecular pattern discovery using matrix factorization. *Proceedings of the National Academy of Sciences of the USA*, 101(12), 4164-4169. https://doi.org/10.1073/pnas.0308531101
+
+**Krzanowski-Lai (KL) index:** Krzanowski WJ, Lai YT. (1988). A Criterion for Determining the Number of Groups in a Data Set Using Sum-of-Squares Clustering. *Biometrics*, 44(1), 23-34. https://doi.org/10.2307/2531893
+
+**Silhouette score:** Rousseeuw PJ. (1987). Silhouettes: A graphical aid to the interpretation and validation of cluster analysis. *Journal of Computational and Applied Mathematics*, 20, 53-65. https://doi.org/10.1016/0377-0427(87)90125-7
 
 ## HLA typing and immune repertoire
 
@@ -60,6 +68,10 @@
 
 **TRUST4:** Song L, Cohen D, Ouyang Z, Cao Y, Hu X, Liu XS. (2021). TRUST4: immune repertoire reconstruction from bulk and single-cell RNA-seq data. *Nature Methods*, 18(6), 627-630. https://doi.org/10.1038/s41592-021-01142-2
 
-## Example dataset
+## Example and reference datasets
 
-**PRJNA1161405:** Chan LK, Shan J, Rodriguez-Fos E, et al. (2025). Extrachromosomal circular DNA promotes inflammation and hepatocellular carcinoma development. *Science Advances*, 11(42), eadw0272. https://doi.org/10.1126/sciadv.adw0272
+**GSE277232 / PRJNA1161405 (worked-example bulk RNA-seq):** Chan LK, Shan J, Rodriguez-Fos E, et al. (2025). Extrachromosomal circular DNA promotes inflammation and hepatocellular carcinoma development. *Science Advances*, 11(42), eadw0272. https://doi.org/10.1126/sciadv.adw0272
+
+**GSE149614 (HCC single-cell reference for BayesPrism):** Lu Y, Yang A, Quan C, et al. (2022). A single-cell atlas of the multicellular ecosystem of primary and metastatic hepatocellular carcinoma. *Nature Communications*, 13, 4594. https://doi.org/10.1038/s41467-022-32283-3
+
+**GSE131907 (bundled LUAD single-cell reference for BayesPrism):** Kim N, Kim HK, Lee K, et al. (2020). Single-cell RNA sequencing demonstrates the molecular and cellular reprogramming of metastatic lung adenocarcinoma. *Nature Communications*, 11, 2285. https://doi.org/10.1038/s41467-020-16164-1
