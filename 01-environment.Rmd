@@ -1,6 +1,6 @@
 # Installation and environment checks
 
-IOBRpy is tested on 64-bit Linux (Ubuntu 24.04.3 LTS and Ubuntu 26.04.1 LTS). Core workflows and the paired agent skills also run on macOS when IOBRpy is installed from PyPI with external command-line tools from Conda; only SpecHLA-based HLA typing requires 64-bit Linux binaries.
+This tutorial was verified with Python 3.11 and IOBRpy v0.2.3 on 64-bit Linux (Ubuntu 24.04.3 LTS and Ubuntu 26.04.1 LTS). Core workflows and the paired agent skills also run on macOS when IOBRpy is installed from PyPI with external command-line tools from Conda; only SpecHLA-based HLA typing requires 64-bit Linux binaries.
 
 ## 64-bit Linux (Bioconda, recommended)
 

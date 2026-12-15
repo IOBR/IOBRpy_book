@@ -10,7 +10,7 @@ By default, IOBRpy uses a bundled human lung adenocarcinoma (LUAD) single-cell r
 
 ### HCC-matched reference (worked example, GSE149614)
 
-Because the worked example analyses normal liver and HCC tissues, download and run `prepare_hcc_bayesprism_reference.py` to build the three HCC reference files (`sc_dat.csv.gz`, `cell_type_labels.csv`, and `cell_state_labels.csv`; tumour key `Malignant_hepatocyte`) from GEO dataset `GSE149614`, then run `iobrpy bayesprism` on the STAR-merged gene-count matrix (~25 min at 8 threads):
+Because the worked example analyses normal liver and HCC tissues, download and run `prepare_hcc_bayesprism_reference.py` to build the three HCC reference files (`sc_dat.csv.gz`, `cell_type_labels.csv`, and `cell_state_labels.csv`; tumour key `Malignant_hepatocyte`) from GEO dataset `GSE149614`, then run `iobrpy bayesprism` on the STAR-merged gene-count matrix (~25 min at 8 threads). The script retains cells from primary HCC tumours and normal liver tissues, defining `Malignant_hepatocyte` from 13,691 primary-tumour cells across the 12 published malignant clusters; in the original study, this expression-based classification showed high concordance with inferred copy-number variation (CNV) calls:
 
 ```bash
 mkdir -p "$IOBRPY_DEMO/reference/bayesprism_hcc"

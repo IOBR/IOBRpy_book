@@ -71,4 +71,4 @@ All chapters use `/analysis/IOBRpy_PRJNA1161405_demo` as the project root. The c
 
 - Worked-example bulk RNA-seq dataset: [GEO dataset GSE277232](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE277232) ([NCBI SRA project PRJNA1161405](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1161405); five normal liver samples and five HCC samples).
 - Matched HCC single-cell RNA-seq reference for BayesPrism: [GEO dataset GSE149614](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE149614).
-- Prebuilt GENCODE v44 (GRCh38) Salmon and STAR indexes and derived figure data: [Zenodo record 25125121](https://zenodo.org/records/25125121).
+- Prebuilt GENCODE v44 (GRCh38) Salmon and STAR indexes and source data for Figures 2 and 4: [Zenodo record 25125121](https://zenodo.org/records/25125121).
